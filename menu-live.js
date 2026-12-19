@@ -137,7 +137,26 @@
     if (!L) return;
     var str = function (v) { return String(v == null ? '' : v).trim(); };
     var digits = function (v) { return String(v == null ? '' : v).replace(/[^\d+]/g, ''); };
-    var waLink = function (v) { return 'https://wa.me/' + digits(v).replace(/^\+/, ''); };
+    /* EG phone helpers: display as 0101 046 4062, links always use the international number */
+    var localEG = function (v) {
+      var d = String(v == null ? '' : v).replace(/\D/g, '');
+      if (!d) return '';
+      if (d.indexOf('00') === 0) d = d.slice(2);
+      if (d.indexOf('20') === 0 && d.length > 11) d = '0' + d.slice(2);
+      if (d.length === 10 && d.charAt(0) !== '0') d = '0' + d;
+      return d;
+    };
+    var fmtPhone = function (v) {
+      var d = localEG(v);
+      if (!d) return '';
+      return d.length === 11 ? d.slice(0, 4) + ' ' + d.slice(4, 7) + ' ' + d.slice(7) : d;
+    };
+    var intlPhone = function (v) {
+      var d = localEG(v);
+      if (!d) return '';
+      return d.charAt(0) === '0' ? '20' + d.slice(1) : d;
+    };
+    var waLink = function (v) { return 'https://wa.me/' + intlPhone(v); };
     var isUrl = function (v) { return /^https?:\/\/[^\s]+\.[^\s]+/i.test(str(v)); };
     var hide = function (el) { if (el) el.style.display = 'none'; };
     var show = function (el) { if (el) el.style.display = ''; };
@@ -178,9 +197,9 @@
     /* phone */
     Array.prototype.forEach.call(document.querySelectorAll('#loc a[href^="tel:"]'), function (tel) {
       if (!str(L.phone)) { hide(tel); return; }
-      tel.setAttribute('href', 'tel:' + digits(L.phone));
+      tel.setAttribute('href', 'tel:+' + intlPhone(L.phone));
       var ts = tel.querySelector('span:last-child');
-      if (ts) ts.textContent = str(L.phone);
+      if (ts) ts.textContent = fmtPhone(L.phone);
       show(tel);
     });
 
@@ -189,7 +208,7 @@
       if (!str(L.whatsapp)) { hide(wa); return; }
       wa.setAttribute('href', waLink(L.whatsapp));
       var ws = wa.querySelector('span:last-child');
-      if (ws && ws.textContent && /\d/.test(ws.textContent)) ws.textContent = str(L.whatsapp);
+      if (ws && ws.textContent && /\d/.test(ws.textContent)) ws.textContent = fmtPhone(L.whatsapp);
       show(wa);
     });
 
