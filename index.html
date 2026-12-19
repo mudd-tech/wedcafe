@@ -72,7 +72,7 @@ main{padding:10px 26px 6px}
 .row .k{color:var(--mut);min-width:54px;font-weight:300;font-size:12.5px}
 .btn{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;font-family:Amiri;font-weight:700;font-size:17px;text-decoration:none;border:1px solid var(--ac);color:var(--ac);background:transparent;width:100%}
 .btn.p{background:var(--ac);color:#F6EFE2;border-color:var(--ac)}
-a.map{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:96px;margin:14px 0 12px;border-radius:10px;background:repeating-linear-gradient(45deg,#efe5d4,#efe5d4 10px,#f3ebdc 10px,#f3ebdc 20px);color:var(--tx);text-decoration:none;font-family:Amiri;font-size:15px;font-weight:700}
+.mapcard{position:relative;display:block;margin:14px 0 12px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#efe5d4;text-decoration:none;line-height:0}.mapcard img{display:block;width:100%;height:auto}.mapdot{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);line-height:0;filter:drop-shadow(0 2px 3px rgba(73,33,16,.4))}.maplab{position:absolute;left:50%;top:calc(50% + 3px);transform:translateX(-50%);white-space:nowrap;background:rgba(246,239,226,.97);border:1px solid rgba(73,33,16,.28);border-radius:999px;padding:1px 9px 2px;font-family:"Reem Kufi",Almarai,sans-serif;font-weight:700;font-size:11px;line-height:1.7;color:#492110;box-shadow:0 1px 4px rgba(73,33,16,.16)}.mapattr{position:absolute;inset-inline-end:5px;bottom:3px;font-family:Almarai,sans-serif;font-size:9px;line-height:1.5;color:rgba(73,33,16,.72);background:rgba(246,239,226,.85);border-radius:4px;padding:0 4px}
 .bar{position:fixed;bottom:0;inset-inline:0;max-width:520px;margin:0 auto;display:flex;gap:10px;padding:10px 20px calc(10px + env(safe-area-inset-bottom));background:rgba(246,239,226,.97);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:9}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
@@ -154,7 +154,7 @@ footer{text-align:center;color:#a8957c;font-weight:300;font-size:12px;margin:34p
  <div class="row"><span class="k">المواعيد</span><span>مفتوح 24 ساعة · طول الأسبوع</span></div>
  <a class="row" href="tel:+201010464062"><span class="k">تليفون</span><span dir="ltr">0101 046 4062</span></a>
  <a class="row" href="https://wa.me/201010464062" target="_blank" rel="noopener"><span class="k">واتساب</span><span dir="ltr">0101 046 4062</span></a>
- <a class="map" href="https://www.google.com/maps/place/Wed+Cafe+%26+More+-+%D9%88%D8%AF+%D9%83%D8%A7%D9%81%D9%8A%D9%87+%D8%A2%D9%86%D8%AF+%D9%85%D9%88%D8%B1%E2%80%AD/@31.1294891,30.1237666,17z/data=!4m8!3m7!1s0x14f5df407c2cc64f:0x93a1c5adb185a731!8m2!3d31.1294891!4d30.1237666!9m1!1b1!16s%2Fg%2F11p2rbfgz1?entry=ttu" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="24" height="24" fill="#492110"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>الموقع على الخريطة</a>
+ <a class="mapcard" href="https://www.google.com/maps/place/Wed+Cafe+%26+More+-+%D9%88%D8%AF+%D9%83%D8%A7%D9%81%D9%8A%D9%87+%D8%A2%D9%86%D8%AF+%D9%85%D9%88%D8%B1%E2%80%AD/@31.1294891,30.1237666,17z/data=!4m8!3m7!1s0x14f5df407c2cc64f:0x93a1c5adb185a731!8m2!3d31.1294891!4d30.1237666!9m1!1b1!16s%2Fg%2F11p2rbfgz1?entry=ttu" target="_blank" rel="noopener" aria-label="موقع ود كافيه على خرائط جوجل"><img src="map-wedcafe.jpg" width="900" height="431" alt="خريطة موقع ود كافيه، كفر الدوار" loading="lazy" decoding="async"><span class="mapdot" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 22.5S19 15 19 9.5A7 7 0 1 0 5 9.5c0 5.5 7 13 7 13z" fill="#492110"/><circle cx="12" cy="9.4" r="2.5" fill="#F6EFE2"/></svg></span><span class="maplab">ود كافيه · كفر الدوار</span><span class="mapattr" dir="ltr">© OpenStreetMap</span></a>
  <div class="acts"><a class="btn" href="https://www.google.com/maps/place/Wed+Cafe+%26+More+-+%D9%88%D8%AF+%D9%83%D8%A7%D9%81%D9%8A%D9%87+%D8%A2%D9%86%D8%AF+%D9%85%D9%88%D8%B1%E2%80%AD/@31.1294891,30.1237666,17z/data=!4m8!3m7!1s0x14f5df407c2cc64f:0x93a1c5adb185a731!8m2!3d31.1294891!4d30.1237666!9m1!1b1!16s%2Fg%2F11p2rbfgz1?entry=ttu" target="_blank" rel="noopener">افتح في الخرائط</a><a class="btn wa" href="https://wa.me/201010464062" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.8c0 3 2.3 5.6 5.6 6.4l1.2-1.3-2-1-.8.7c-1-.4-1.8-1.200-2.200-2.200l.7-.8-1-2z"/></svg><span>واتساب</span></a></div>
 </div>
 <div class="soc">
@@ -183,6 +183,6 @@ m.addEventListener('click',function(){n.scrollBy({left:-Math.round(n.clientWidth
 setTimeout(upd,80);upd();})();
 /* الكافيه مفتوح 24 ساعة (حسب بيانات جوجل) — الشيب بيفضل مفتوح */
 </script>
-<script src="menu-live.js?v=b7d3e410"></script>
+<script src="menu-live.js?v=22996206"></script>
 </body>
 </html>
