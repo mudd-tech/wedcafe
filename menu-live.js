@@ -159,6 +159,22 @@
       });
     }
 
+    /* address + hours rows, matched by their label */
+    var setRow = function (label, value, hideWhenEmpty) {
+      var rows = document.querySelectorAll('#loc > a.row, #loc > div.row');
+      Array.prototype.forEach.call(rows, function (row) {
+        var k = row.querySelector('.k');
+        if (!k || k.textContent.trim() !== label) return;
+        var v = str(value);
+        if (!v && hideWhenEmpty) { hide(row); return; }
+        var span = row.querySelector('span:last-child');
+        if (span && v) span.textContent = v;
+        show(row);
+      });
+    };
+    setRow('العنوان', L.address, true);
+    setRow('المواعيد', L.hours, true);
+
     /* phone */
     Array.prototype.forEach.call(document.querySelectorAll('#loc a[href^="tel:"]'), function (tel) {
       if (!str(L.phone)) { hide(tel); return; }
