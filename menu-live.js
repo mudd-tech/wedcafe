@@ -6,6 +6,16 @@
   var SB_KEY = 'sb_publishable_1vddw-L6F8z5YAOaF53pbw_dwaCLmL7';
   var SLUG = 'wedcafe';
 
+  /* subheadings: one row, Arabic dominant at the right edge, English at the left edge */
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = '.subhead{flex-wrap:nowrap!important;gap:10px!important}' +
+      '.subhead b{flex:none;white-space:nowrap}' +
+      '.subhead b[dir=ltr]{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}' +
+      '.subhead .acc{flex:1 1 10px;min-width:8px}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -32,7 +42,13 @@
     (s.groups || []).forEach(function (g) {
       var items = (g.items || []).filter(function (it) { return !it.hidden; });
       if (!items.length) return;
-      if (g.name) h += '<div class="subhead"><b' + (isAr(g.name) ? '' : ' dir="ltr"') + '>' + esc(g.name) + '</b><span class="acc"></span></div>';
+      var gAr = g.ar || g.name || '', gEn = g.en || '';
+      if (gAr && gEn) {
+        h += '<div class="subhead"><b' + (isAr(gAr) ? '' : ' dir="ltr"') + '>' + esc(gAr) + '</b><span class="acc"></span><b dir="ltr">' + esc(gEn) + '</b></div>';
+      } else if (gAr || gEn) {
+        var only = gAr || gEn;
+        h += '<div class="subhead"><b' + (isAr(only) ? '' : ' dir="ltr"') + '>' + esc(only) + '</b><span class="acc"></span></div>';
+      }
       items.forEach(function (it) { h += itemHtml(it); });
     });
     return h + '</section>';
