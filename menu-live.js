@@ -70,12 +70,18 @@
     var secs = (d.sections || []).filter(function (s) { return !s.hidden; });
     if (!secs.length) return;
     var nav = document.getElementById('tabs');
-    var main = document.querySelector('main');
-    if (!nav || !main) return;
+    var main = document.querySelector('main') || document.body;
+    if (!nav) return;
     nav.innerHTML = secs.map(function (s, i) {
       return '<button class="' + (i === 0 ? 'on' : '') + '" data-t="' + esc(s.id) + '" dir="ltr">' + esc(s.en) + '</button>';
     }).join('');
-    main.innerHTML = secs.map(function (s, i) { return sectionHtml(s, i === 0); }).join('');
+    var old = Array.prototype.slice.call(main.querySelectorAll('section.sec'));
+    var holder = document.createElement('div');
+    holder.innerHTML = secs.map(function (s, i) { return sectionHtml(s, i === 0); }).join('');
+    var fresh = Array.prototype.slice.call(holder.children);
+    var ref = old[0] || null;
+    fresh.forEach(function (n) { main.insertBefore(n, ref); });
+    old.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     bindTabs();
   }
 
@@ -96,19 +102,171 @@
     }
     return h + '</article>';
   }
+  function offersBox() {
+    var box = document.getElementById('offers') || document.querySelector('section.offers') || document.querySelector('.offers');
+    if (box) return box;
+    /* the page ships without an offers block: build it in the same shape as the original */
+    var sec = document.createElement('section');
+    sec.className = 'offers';
+    sec.id = 'offers';
+    sec.innerHTML = '<div class="ohead"><b>العروض</b><i>Offers</i></div><div class="ostrip"></div>';
+    var main = document.querySelector('main');
+    if (main && main.parentNode) main.parentNode.insertBefore(sec, main);
+    else document.body.insertBefore(sec, document.body.firstChild);
+    return sec;
+  }
   function renderOffers(d) {
-    var box = document.getElementById('offers');
-    if (!box) return;
     var list = (d.offers || []).filter(function (o) {
       return o && o.active !== false && String(o.title_ar || o.title_en || '').trim();
     });
-    var strip = box.querySelector('.ostrip');
-    if (!list.length) { box.style.display = 'none'; return; }
+    var existing = document.getElementById('offers') || document.querySelector('section.offers') || document.querySelector('.offers');
+    if (!list.length) { if (existing) existing.style.display = 'none'; return; }
+    var box = offersBox();
     box.style.display = '';
-    if (strip) strip.innerHTML = list.map(ocard).join('');
+    var strip = box.querySelector('.ostrip');
+    if (!strip) {
+      strip = document.createElement('div'); strip.className = 'ostrip';
+      box.appendChild(strip);
+    }
+    strip.innerHTML = list.map(ocard).join('');
+  }
+
+  /* ---- links: payment, social, contact, order button ---- */
+  function applyLinks(d) {
+    var L = d && d.links;
+    if (!L) return;
+    var str = function (v) { return String(v == null ? '' : v).trim(); };
+    var digits = function (v) { return String(v == null ? '' : v).replace(/[^\d+]/g, ''); };
+    var waLink = function (v) { return 'https://wa.me/' + digits(v).replace(/^\+/, ''); };
+    var isUrl = function (v) { return /^https?:\/\/[^\s]+\.[^\s]+/i.test(str(v)); };
+    var hide = function (el) { if (el) el.style.display = 'none'; };
+    var show = function (el) { if (el) el.style.display = ''; };
+
+    /* social icons, matched by their arabic aria-label */
+    var soc = document.querySelector('.soc');
+    if (soc) {
+      var byLabel = {
+        'فيسبوك': str(L.facebook), 'انستجرام': str(L.instagram), 'تيك توك': str(L.tiktok),
+        'واتساب': str(L.whatsapp) ? waLink(L.whatsapp) : ''
+      };
+      Array.prototype.forEach.call(soc.querySelectorAll('a'), function (a) {
+        var label = (a.getAttribute('aria-label') || '').trim();
+        if (!(label in byLabel)) return;
+        var v = byLabel[label];
+        if (!v) { hide(a); return; }
+        a.setAttribute('href', v);
+        show(a);
+      });
+    }
+
+    /* phone */
+    Array.prototype.forEach.call(document.querySelectorAll('#loc a[href^="tel:"]'), function (tel) {
+      if (!str(L.phone)) { hide(tel); return; }
+      tel.setAttribute('href', 'tel:' + digits(L.phone));
+      var ts = tel.querySelector('span:last-child');
+      if (ts) ts.textContent = str(L.phone);
+      show(tel);
+    });
+
+    /* whatsapp: the contact row and the button next to the map */
+    Array.prototype.forEach.call(document.querySelectorAll('#loc a[href*="wa.me"]'), function (wa) {
+      if (!str(L.whatsapp)) { hide(wa); return; }
+      wa.setAttribute('href', waLink(L.whatsapp));
+      var ws = wa.querySelector('span:last-child');
+      if (ws && ws.textContent && /\d/.test(ws.textContent)) ws.textContent = str(L.whatsapp);
+      show(wa);
+    });
+
+    /* maps: address row, map tile, open-in-maps button, rating link */
+    var maps = str(L.maps);
+    ['#loc a.row[href*="google.com/maps"]', '#loc a.map', '#loc .acts a[href*="google.com/maps"]'].forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) {
+        if (!maps) { hide(el); return; }
+        el.setAttribute('href', maps); show(el);
+      });
+    });
+    var rate = document.querySelector('.rate');
+    if (rate && maps) rate.setAttribute('href', maps);
+
+    /* order button */
+    var ord = document.querySelector('.tapio a');
+    if (ord) {
+      if (!isUrl(L.orderUrl)) hide(ord);
+      else {
+        ord.setAttribute('href', str(L.orderUrl));
+        var os = ord.querySelector('span');
+        if (os && str(L.orderLabel)) os.textContent = str(L.orderLabel);
+        show(ord);
+      }
+    }
+
+    /* payment: InstaPay + wallet, shown as extra rows under the contact block */
+    var loc = document.getElementById('loc');
+    var old = document.getElementById('wcPay');
+    if (old) old.parentNode.removeChild(old);
+    var pay = [];
+    if (str(L.instapay)) pay.push({ k: 'إنستاباي', v: str(L.instapay) });
+    if (str(L.wallet)) pay.push({ k: 'محفظة الموبايل', v: str(L.wallet) });
+    if (loc && pay.length) {
+      var wrap = document.createElement('div');
+      wrap.id = 'wcPay';
+      wrap.style.display = 'contents';
+      pay.forEach(function (r) {
+        var el = document.createElement(isUrl(r.v) ? 'a' : 'div');
+        el.className = 'row';
+        if (isUrl(r.v)) { el.href = r.v; el.target = '_blank'; el.rel = 'noopener'; }
+        var k = document.createElement('span'); k.className = 'k'; k.textContent = r.k;
+        var v = document.createElement('span'); v.dir = 'ltr'; v.textContent = r.v;
+        el.appendChild(k); el.appendChild(v);
+        wrap.appendChild(el);
+      });
+      var anchor = loc.querySelector('a.map') || loc.querySelector('.acts') || null;
+      if (anchor && anchor.parentNode === loc) loc.insertBefore(wrap, anchor);
+      else loc.appendChild(wrap);
+    }
+
+    /* older layout: pay button + sheet rows */
+    var pms = document.querySelectorAll('#sheet a.pm');
+    var fill = function (el, value) {
+      if (!el) return;
+      var v = str(value);
+      if (!v) { hide(el); return; }
+      show(el);
+      if (isUrl(v)) { el.setAttribute('href', v); el.style.cursor = ''; }
+      else {
+        el.removeAttribute('href');
+        el.style.cursor = 'default';
+        var hint = el.querySelector('i');
+        if (hint) hint.textContent = v;
+      }
+    };
+    if (pms[0]) fill(pms[0], L.instapay);
+    if (pms[1]) fill(pms[1], L.wallet);
+    var payBtn = document.getElementById('payBtn');
+    if (payBtn && !(str(L.instapay) || str(L.wallet))) hide(payBtn);
+  }
+
+  /* ---- demo wording out, and no dead pay button ---- */
+  function tidy(L) {
+    var onote = document.querySelector('#offers .onote');
+    if (onote && /تجريب/.test(onote.textContent || '')) onote.remove();
+    var note = document.querySelector('#sheet .note');
+    if (note && /تجريب/.test(note.textContent || '')) note.remove();
+    var f = document.querySelector('footer');
+    if (f && /صفحة تجريبية/.test(f.textContent || '')) {
+      f.innerHTML = f.innerHTML.replace(/صفحة\s*تجريبية\s*·?\s*/, '');
+    }
+    if (L) {
+      var hasPay = String(L.instapay || '').trim() || String(L.wallet || '').trim();
+      if (!hasPay) {
+        var b = document.getElementById('payBtn');
+        if (b) b.style.display = 'none';
+      }
+    }
   }
 
   function boot() {
+    try { tidy(null); } catch (e) {}
     var url = SB_URL + '/rest/v1/wedcafe_menu?slug=eq.' + SLUG + '&select=data';
     fetch(url, { headers: { apikey: SB_KEY, Accept: 'application/json' }, cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
@@ -116,6 +274,8 @@
         if (!rows || !rows.length || !rows[0] || !rows[0].data) return;
         try { renderMenu(rows[0].data); } catch (e) {}
         try { renderOffers(rows[0].data); } catch (e) {}
+        try { applyLinks(rows[0].data); } catch (e) {}
+        try { tidy(rows[0].data); } catch (e) {}
       })
       .catch(function () { /* keep the static page */ });
   }
