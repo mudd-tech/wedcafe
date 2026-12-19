@@ -223,9 +223,7 @@
     var rate = document.querySelector('.rate');
     if (rate && maps) rate.setAttribute('href', maps);
 
-    /* Tapio CTA: owned by the page, never driven or hidden by the menu data */
-    var ord = document.querySelector('.tapio a');
-    if (ord) show(ord);
+    /* the CTA «اطلب واحد لمكانك» is fixed in the page: never hidden, never edited from the dashboard */
 
     /* payment: InstaPay + wallet, shown as extra rows under the contact block */
     var loc = document.getElementById('loc');

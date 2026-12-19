@@ -53,6 +53,7 @@ button:disabled{opacity:.5}
 .hdr{display:flex;align-items:center;gap:10px;margin:6px 0 12px}
 .hdr h2{font-size:15px;flex:1}
 .note{color:var(--mut);font-size:12px;margin:2px 0 12px;line-height:1.6}
+#pane{padding-bottom:104px}
 #save{position:fixed;bottom:0;inset-inline:0;max-width:640px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:rgba(246,239,226,.98);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;z-index:10}
 #save .st{flex:1;font-size:12px;color:var(--mut)}
 #save .st.dirty{color:var(--warn)}
@@ -63,6 +64,9 @@ button:disabled{opacity:.5}
 .sech{display:flex;align-items:center;gap:10px;margin:14px 0 6px;color:var(--mut);font-size:12px}
 .sech:before{content:"";flex:1;height:1px;background:var(--line)}
 .sech:after{content:"";flex:1;height:1px;background:var(--line)}
+.hide{display:none!important}
+.u{border:1px solid var(--line);background:#fbf7ef;color:var(--tx);border-radius:10px;padding:10px 12px;font-family:inherit;font-size:13px;cursor:pointer}
+#restbar{position:fixed;bottom:64px;inset-inline:0;max-width:640px;margin:0 auto;padding:10px 16px;background:#fbf7ef;border-top:1px solid var(--line);z-index:11;display:flex;gap:10px;align-items:center;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -89,12 +93,12 @@ button:disabled{opacity:.5}
     <button data-tab="links">الروابط</button>
   </div>
   <div class="pane" id="pane"></div>
-  <div id="save"><span class="st" id="st">جاهز</span><button class="p" id="saveBtn">حفظ ونشر</button></div>
+  <div id="save"><span class="st" id="st">جاهز</span><button class="u hide" id="undo">تراجع عن الحذف</button><button class="p" id="saveBtn">حفظ ونشر</button></div>
 </div>
 
 <script>
 var SB_URL='https://qptfvbsgvutnzydzxzer.supabase.co', SB_KEY='sb_publishable_1vddw-L6F8z5YAOaF53pbw_dwaCLmL7', SLUG='wedcafe', USER='wedcafe', EMAIL='owner@wedcafe.menu';
-var S={tok:null,exp:0,ref:null,data:null,dirty:false,tab:'items',sec:null,q:''};
+var S={tok:null,exp:0,ref:null,data:null,base:null,trash:null,dirty:false,tab:'items',sec:null,q:''};
 
 function $(s,r){return (r||document).querySelector(s)}
 function mk(t,c,h){var e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e}
@@ -132,6 +136,8 @@ async function load(){
   var rows=await r.json();
   if(!rows.length||!rows[0].data)throw new Error('empty');
   S.data=rows[0].data;S.updated=rows[0].updated_at;
+  S.base=JSON.parse(JSON.stringify(S.data));delete S.base._prev;
+  if(!S.data.trash)S.data.trash=[];
   if(!S.data.offers)S.data.offers=[];
   if(!S.data.links)S.data.links=JSON.parse(JSON.stringify(DEFAULT_LINKS));
   S.sec=S.sec||(S.data.sections[0]&&S.data.sections[0].id);
@@ -143,12 +149,35 @@ async function save(){
   S.errs={};
   var t=await token();
   setSt('بيتحفظ...');
+  var prev=JSON.parse(JSON.stringify(S.base||S.data));
+  delete prev._prev;
+  S.data._prev={at:S.updated||null,data:prev};
   var r=await fetch(SB_URL+'/rest/v1/wedcafe_menu?slug=eq.'+SLUG,{method:'PATCH',
     headers:{apikey:SB_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=minimal'},
     body:JSON.stringify({data:S.data,updated_at:new Date().toISOString()})});
   if(!r.ok){setSt('الحفظ فشل ('+r.status+')',true);return}
   S.dirty=false;S.updated=new Date().toISOString();
+  S.base=JSON.parse(JSON.stringify(S.data));delete S.base._prev;
+  hideUndo();
   setSt('اتحفظ ✓ الصفحة اتحدّثت');
+}
+
+/* ---------- undo + trash ---------- */
+function pushTrash(entry){S.data.trash=S.data.trash||[];S.data.trash.push(entry);S.lastDel=entry;showUndo()}
+function showUndo(){var b=$('#undo');if(b)b.classList.remove('hide')}
+function hideUndo(){var b=$('#undo');if(b)b.classList.add('hide');S.lastDel=null}
+function undoLast(){
+  var e=S.lastDel;if(!e)return;
+  if(e.type==='item'){
+    var sec=S.data.sections.filter(function(x){return x.id===e.sec})[0];if(!sec)return;
+    var g=(sec.groups||[])[e.gi]||(sec.groups||[]).filter(function(x){return (x.ar||x.en||'')===(e.group||'')})[0];
+    if(!g)return;
+    g.items.splice(Math.min(e.idx,g.items.length),0,e.item);
+  }else if(e.type==='section'){
+    S.data.sections.splice(Math.min(e.idx,S.data.sections.length),0,e.section);
+  }
+  S.data.trash=(S.data.trash||[]).filter(function(x){return x.at!==e.at});
+  markDirty();render();hideUndo();
 }
 
 /* ---------- render ---------- */
@@ -211,7 +240,10 @@ function renderItems(p){
       lab.appendChild(cb);lab.appendChild(document.createTextNode('ظاهر'));
       left.appendChild(lab);r2.appendChild(left);
       var del=mk('button','mini del','حذف');
-      del.onclick=function(){if(!confirm('تحذف «'+it.ar+'»؟'))return;g.items.splice(idx,1);markDirty();render()};
+      del.onclick=function(){
+        if(!confirm('تحذف «'+(it.ar||it.en)+'» من قسم '+(sec.en||sec.ar)+'؟\nممكن ترجّعه بـ«تراجع» قبل الحفظ، أو بعد كده من النسخة السابقة.'))return;
+        pushTrash({type:'item',at:new Date().toISOString(),name:it.ar||it.en,sec:sec.id,gi:gi,group:g.ar||g.en||'',idx:idx,item:it});
+        g.items.splice(idx,1);markDirty();render()};
       r2.appendChild(del);c.appendChild(r2);
       p.appendChild(c);
     });
@@ -234,8 +266,13 @@ function renderSections(p){
     left.appendChild(lab);r2.appendChild(left);
     var mv=mk('div','left');
     var up=mk('button','mini','↑');up.onclick=function(){if(i===0)return;S.data.sections.splice(i,1);S.data.sections.splice(i-1,0,s);markDirty();render()};
+    var sdel=mk('button','mini del','حذف');
+    sdel.onclick=function(){
+      if(!confirm('تحذف قسم «'+(s.en||s.ar)+'» بكل أصنافه ('+((s.groups||[]).reduce(function(n,g){return n+(g.items||[]).length},0))+' صنف)؟\nممكن ترجّعه بـ«تراجع» قبل الحفظ، أو من النسخة السابقة.'))return;
+      pushTrash({type:'section',at:new Date().toISOString(),name:s.en||s.ar,idx:i,section:s});
+      S.data.sections.splice(i,1);markDirty();render()};
     var dn=mk('button','mini','↓');dn.onclick=function(){if(i===S.data.sections.length-1)return;S.data.sections.splice(i,1);S.data.sections.splice(i+1,0,s);markDirty();render()};
-    mv.appendChild(up);mv.appendChild(dn);r2.appendChild(mv);
+    mv.appendChild(up);mv.appendChild(dn);mv.appendChild(sdel);r2.appendChild(mv);
     c.appendChild(r2);
     p.appendChild(c);
   });
@@ -272,7 +309,7 @@ function renderOffers(p){
     lab.appendChild(cb);lab.appendChild(document.createTextNode('مفعّل'));
     left.appendChild(lab);r2.appendChild(left);
     var del=mk('button','mini del','حذف');
-    del.onclick=function(){if(!confirm('تحذف العرض ده؟'))return;S.data.offers.splice(i,1);markDirty();render()};
+    del.onclick=function(){if(!confirm('تحذف العرض «'+(o.title_ar||o.title_en||'')+'»؟'))return;S.data.offers.splice(i,1);markDirty();render()};
     r2.appendChild(del);c.appendChild(r2);
     p.appendChild(c);
   });
@@ -290,9 +327,7 @@ var DEFAULT_LINKS = {
   "tiktok": "",
   "phone": "+201010464062",
   "whatsapp": "201010464062",
-  "maps": "https://www.google.com/maps/place/Wed+Cafe+%26+More+-+%D9%88%D8%AF+%D9%83%D8%A7%D9%81%D9%8A%D9%87+%D8%A2%D9%86%D8%AF+%D9%85%D9%88%D8%B1%E2%80%AD/@31.1294891,30.1237666,17z/data=!4m8!3m7!1s0x14f5df407c2cc64f:0x93a1c5adb185a731!8m2!3d31.1294891!4d30.1237666!9m1!1b1!16s%2Fg%2F11p2rbfgz1?entry=ttu",
-  "orderLabel": "اطلب واحد لمكانك",
-  "orderUrl": "https://wa.me/201284424161?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A7%D8%B3%D8%AA%D8%A7%D9%86%D8%AF%20%D8%B2%D9%8A%20%D8%AF%D9%87%20%D9%84%D9%85%D9%83%D8%A7%D9%86%D9%8A%20%D9%85%D9%86%20%D8%B5%D9%81%D8%AD%D8%A9%20WED%20CAFE"
+  "maps": "https://www.google.com/maps/place/Wed+Cafe+%26+More+-+%D9%88%D8%AF+%D9%83%D8%A7%D9%81%D9%8A%D9%87+%D8%A2%D9%86%D8%AF+%D9%85%D9%88%D8%B1%E2%80%AD/@31.1294891,30.1237666,17z/data=!4m8!3m7!1s0x14f5df407c2cc64f:0x93a1c5adb185a731!8m2!3d31.1294891!4d30.1237666!9m1!1b1!16s%2Fg%2F11p2rbfgz1?entry=ttu"
 };
 var LINK_GROUPS = [
   {name:'الدفع', items:[
@@ -311,10 +346,6 @@ var LINK_GROUPS = [
     {k:'whatsapp', label:'رقم الواتساب', ph:'01012345678', type:'phone'},
     {k:'maps', label:'لينك خرائط جوجل', ph:'https://maps.app.goo.gl/...', type:'url'}
   ]},
-  {name:'زر الطلب', items:[
-    {k:'orderLabel', label:'نص الزر', ph:'اطلب واحد لمكانك', type:'text'},
-    {k:'orderUrl', label:'لينك الزر', ph:'https://wa.me/...', type:'url'}
-  ]}
 ];
 function isUrl(v){return /^https?:\/\/[^\s]+\.[^\s]{2,}/i.test(String(v||'').trim())}
 function isAddress(v){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim())}
@@ -364,6 +395,24 @@ $('#p').addEventListener('keydown',function(e){if(e.key==='Enter')$('#go').click
 $('#out').onclick=logout;
 $('#tabs').addEventListener('click',function(e){var b=e.target.closest('button[data-tab]');if(!b)return;S.tab=b.dataset.tab;render()});
 $('#saveBtn').onclick=function(){save().catch(function(){setSt('الحفظ فشل',true)})};
+$('#undo').onclick=function(){try{undoLast()}catch(e){setSt('التراجع فشل',true)}};
+/* hidden maintenance bar: open the dashboard with #restore to roll back to the previous saved version */
+(function(){
+  if(location.hash!=='#restore')return;
+  var bar=document.createElement('div');bar.id='restbar';
+  var txt=document.createElement('span');txt.textContent='وضع الاسترجاع';
+  var b=document.createElement('button');b.className='u';b.textContent='استرجاع النسخة السابقة';
+  b.onclick=async function(){
+    var prev=S.data&&S.data._prev;
+    if(!prev||!prev.data){setSt('مفيش نسخة سابقة',true);return}
+    if(!confirm('ترجّع النسخة المحفوظة قبل آخر حفظ؟ ('+new Date(prev.at||Date.now()).toLocaleString('ar-EG')+')'))return;
+    var keep=JSON.parse(JSON.stringify(S.data));delete keep._prev;
+    S.data=JSON.parse(JSON.stringify(prev.data));
+    S.data._prev={at:S.updated||null,data:keep};
+    await save();render();
+  };
+  bar.appendChild(txt);bar.appendChild(b);document.body.appendChild(bar);
+})();
 window.addEventListener('beforeunload',function(e){if(S.dirty){e.preventDefault();e.returnValue=''}});
 async function start(){
   await load();
