@@ -1,0 +1,29 @@
+name: supabase-keepalive
+
+# The Supabase free plan pauses a project after 7 days without database
+# activity. One real REST query a day keeps the project active.
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the menu REST endpoint
+        run: |
+          set -euo pipefail
+          URL='https://qptfvbsgvutnzydzxzer.supabase.co/rest/v1/wedcafe_menu?select=slug&limit=1'
+          KEY='sb_publishable_1vddw-L6F8z5YAOaF53pbw_dwaCLmL7'
+          code=$(curl -sS -o /tmp/body.json -w '%{http_code}' -H "apikey: $KEY" "$URL")
+          echo "HTTP status: $code"
+          echo "Body: $(cat /tmp/body.json)"
+          if [ "$code" != "200" ]; then
+            echo "::error::Supabase keepalive failed: HTTP $code (expected 200)"
+            exit 1
+          fi
+          echo "OK: project answered 200."
