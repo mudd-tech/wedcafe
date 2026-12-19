@@ -223,17 +223,9 @@
     var rate = document.querySelector('.rate');
     if (rate && maps) rate.setAttribute('href', maps);
 
-    /* order button */
+    /* Tapio CTA: owned by the page, never driven or hidden by the menu data */
     var ord = document.querySelector('.tapio a');
-    if (ord) {
-      if (!isUrl(L.orderUrl)) hide(ord);
-      else {
-        ord.setAttribute('href', str(L.orderUrl));
-        var os = ord.querySelector('span');
-        if (os && str(L.orderLabel)) os.textContent = str(L.orderLabel);
-        show(ord);
-      }
-    }
+    if (ord) show(ord);
 
     /* payment: InstaPay + wallet, shown as extra rows under the contact block */
     var loc = document.getElementById('loc');
