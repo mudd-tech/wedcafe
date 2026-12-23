@@ -67,13 +67,22 @@
     if (nav) nav.scrollLeft = 0;
   }
   function renderMenu(d) {
-    var secs = (d.sections || []).filter(function (s) { return !s.hidden; });
+    /* a section only shows when it has at least one visible, named item:
+       a half-built section in the dashboard never leaves an empty tab for a customer */
+    var hasItems = function (s) {
+      return (s.groups || []).some(function (g) {
+        return (g.items || []).some(function (it) {
+          return it && !it.hidden && String(it.ar || it.en || '').trim();
+        });
+      });
+    };
+    var secs = (d.sections || []).filter(function (s) { return !s.hidden && hasItems(s); });
     if (!secs.length) return;
     var nav = document.getElementById('tabs');
     var main = document.querySelector('main') || document.body;
     if (!nav) return;
     nav.innerHTML = secs.map(function (s, i) {
-      return '<button class="' + (i === 0 ? 'on' : '') + '" data-t="' + esc(s.id) + '" dir="ltr">' + esc(s.en) + '</button>';
+      return '<button class="' + (i === 0 ? 'on' : '') + '" data-t="' + esc(s.id) + '" dir="ltr">' + esc(s.en || s.ar) + '</button>';
     }).join('');
     var old = Array.prototype.slice.call(main.querySelectorAll('section.sec'));
     var holder = document.createElement('div');

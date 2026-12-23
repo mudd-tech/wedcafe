@@ -251,11 +251,23 @@ function renderItems(p){
   if(!shown)p.appendChild(mk('div','note','مفيش نتايج.'));
 }
 function renderSections(p){
-  p.appendChild(mk('div','note','ترتيب الأقسام زي ما هيظهر في الصفحة، من الشمال لليمين في التابات. تقدر تغيّر الاسم أو تخفي قسم.'));
+  var head=mk('div','hdr');
+  head.appendChild(mk('h2','','الأقسام'));
+  var add=mk('button','mini on','＋ قسم جديد');
+  add.onclick=function(){
+    var s={id:uid(),ar:'قسم جديد',en:'',hidden:false,groups:[{name:'',items:[]}]};
+    S.data.sections.push(s);
+    S.sec=s.id;S.tab='items';markDirty();render();
+    setSt('قسم جديد اتضاف — اكتب اسمه وأصنافه',true);
+  };
+  head.appendChild(add);
+  p.appendChild(head);
+  p.appendChild(mk('div','note','ترتيب الأقسام زي ما هيظهر في الصفحة، من الشمال لليمين في التابات. الاسم الإنجليزي هو اللي بيظهر في التاب. تقدر تضيف قسم جديد أو تغيّر الاسم أو تخفي قسم. القسم اللي مفيهوش أصناف ظاهرة مش بيظهر للزبون.'));
   S.data.sections.forEach(function(s,i){
     var c=mk('div','card'+(s.hidden?' dim':''));
     var r1=mk('div','r1');
-    var en=mk('input','nm');en.value=s.en;en.dir='ltr';en.oninput=function(){s.en=en.value;markDirty()};
+    var en=mk('input','nm');en.value=s.en;en.dir='ltr';en.placeholder='English name (shows in the tab)';
+    en.oninput=function(){s.en=en.value;markDirty()};
     var ar=mk('input','pr');ar.style.width='130px';ar.value=s.ar;ar.placeholder='الاسم العربي';
     ar.oninput=function(){s.ar=ar.value;markDirty()};
     r1.appendChild(en);r1.appendChild(ar);c.appendChild(r1);
